@@ -303,4 +303,7 @@ def test_evcc_says_when_it_holds_the_battery() -> None:
     assert evcc.battery_held(snap("hold"))
     assert not evcc.battery_held(snap("normal"))
     assert not evcc.battery_held(snap("Unbekannt"))
+    assert not evcc.battery_held(snap("nicht-bekannt"))
+    assert not evcc.battery_held(snap("Nicht bekannt"))
+    assert not evcc.battery_held(snap("not known"))
     assert not evcc.battery_held(Snapshot(entities={}))
