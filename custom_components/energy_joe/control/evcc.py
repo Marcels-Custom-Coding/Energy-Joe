@@ -41,6 +41,9 @@ BOOST_KEYS = ("batteryboost", "battery_boost")
 # translated ("entladen sperren"), so anything but normal counts.
 MODE_KEYS = ("batterymode", "battery_mode_value", "battery_mode")
 FREE_MODES = ("normal", "unknown", "unbekannt", "unavailable", "")
+# Parts of the translated "unknown" (evcc_intg wrote "nicht-bekannt" in November
+# 2026): evcc steers nothing then.
+UNKNOWN_WORDS = ("bekannt", "known", "unavail", "nicht verf")
 # evcc's discharge lock ("Hausbatterie: Entladesperre", unique id
 # "evcc_intg.evcc_battery_discharge_control"): on, evcc holds the home battery
 # while a car charges fast.
@@ -183,11 +186,12 @@ def battery_held(snap: Snapshot) -> bool:
         ),
         None,
     )
-    return (
-        entity is not None
-        and entity.state is not None
-        and entity.state.strip().lower() not in FREE_MODES
-    )
+    if entity is None or entity.state is None:
+        return False
+    mode = entity.state.strip().lower()
+    # evcc's "unknown" comes translated in other words ("nicht-bekannt"): the
+    # mode it has not set yet, no hold.
+    return mode not in FREE_MODES and not any(word in mode for word in UNKNOWN_WORDS)
 
 
 def conflicts(
