@@ -196,7 +196,9 @@ def test_ics_folds_long_lines_and_whole_days() -> None:
         assert len(line.encode()) <= 75
 
 
-async def test_store_keeps_cars_apart(hass: HomeAssistant) -> None:
+async def test_store_keeps_cars_apart(hass: HomeAssistant, freezer) -> None:
+    # The dates below must lie ahead: old trips are dropped.
+    freezer.move_to("2026-10-04T12:00:00+02:00")
     store = CarCalendarStore(hass)
     await store.async_load()
     first = store.add(

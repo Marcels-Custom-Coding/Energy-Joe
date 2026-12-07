@@ -3,9 +3,14 @@
 Jede Version, die HACS anbietet, steht hier. Kleine Schritte zählen hinten
 hoch (0.1.0, 0.1.1, 0.1.2 …), größere vorne (0.2.0).
 
-## 0.9.64
+## 0.9.65
 
-- 
+Joe sperrt sich nachts nicht mehr selbst aus
+
+- **Ursache am 7.12.:** Der BYD bekam um 0 Uhr keinen Ladebefehl. Am Vortag um 07:44 Uhr hatte etwas anderes Joes Werte am Wechselrichter zurückgesetzt. Joe ließ sie richtig in Ruhe, behielt aber den Merkzettel, was er dort gesetzt hatte. In der Nacht passte der Zettel nicht zum Gerät, Joe hielt das für einen fremden Eingriff und fasste den BYD die ganze Nacht nicht an.
+- **Jetzt:** Zu Beginn und am Ende jeder Nacht wirft Joe alle Merkzettel weg, zu denen er nichts mehr zurückzugeben hat. Alte Zettel räumt das Update so von selbst auf.
+- **Zwangsladen wird nicht zurückgeschrieben:** Ein negativer Entladewert (Fronius-Zwangsladen, etwa aus einem eigenen Skript) wurde als „so war es vorher“ gemerkt und später wiederhergestellt, der BYD konnte dann nicht entladen. Joe stellt stattdessen auf 100 % zurück.
+- Nicht geprüft an echter Anlage: dass der BYD in der nächsten Nacht wieder lädt.
 
 ## 0.9.64
 
@@ -14,10 +19,6 @@ Joe hält die Speicher nicht mehr für „von evcc gesperrt“, wenn evcc nur se
 - **Ursache am 1.12.:** Beide Speicher waren voll und wurden den ganzen Tag nicht entladen. Der Batteriemodus von evcc (`sensor.evcc_battery_mode_value`) stand seit dem 30.11. um 16:35 Uhr auf „nicht-bekannt“. Joe kannte als „frei“ nur „normal“ und „unbekannt“ und wertete „nicht-bekannt“ als „evcc sperrt die Batterie“. Er ließ darum seine eigene Wartesperre vom Ende der Nacht (BYD Entladerate 0, aktiv) stehen, hielt sie für die von evcc und hielt die Marstek zusätzlich zurück, bis der BYD leer ist (Anzeige „Grund: evcc“). Niemand hat entladen.
 - **Jetzt:** Ein Modus, der „bekannt“ oder „known“ enthält (unbekannt, nicht-bekannt, not known), zählt als „evcc steuert nichts“. Joe gibt seine Sperre dann zurück und die Speicher entladen wieder. Echte evcc-Sperren („entladen sperren“, hold, charge) erkennt er wie bisher.
 - Nicht geprüft an echter Anlage: dass Joe nach dem Update die Entladerate des BYD von selbst zurückstellt und der BYD dann entlädt. Warum evcc den Modus als „nicht-bekannt“ meldet, ist offen (die Integration evcc_intg, evcc selbst meldet ihn wohl nur nicht).
-
-## 0.9.63
-
-- 
 
 ## 0.9.63
 

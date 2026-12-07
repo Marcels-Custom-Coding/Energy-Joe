@@ -8702,14 +8702,14 @@ function nt(e, t, n) {
 }
 //#endregion
 //#region src/define.ts
-var rt = "0.9.64";
+var rt = "0.9.65";
 function M(e, t) {
 	let n = customElements.get(e);
 	if (!n) {
 		t.joeVersion = rt, customElements.define(e, t);
 		return;
 	}
-	n.joeVersion !== "0.9.64" && at();
+	n.joeVersion !== "0.9.65" && at();
 }
 var it = !1;
 function at() {
