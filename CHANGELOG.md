@@ -3,6 +3,17 @@
 Jede Version, die HACS anbietet, steht hier. Kleine Schritte zählen hinten
 hoch (0.1.0, 0.1.1, 0.1.2 …), größere vorne (0.2.0).
 
+## 0.9.66
+
+Fußbodenheizung darf aus dem Speicher, das Auto beim Vollladen nicht
+
+Die Regel „Beim Schnellladen: Haus aus dem Speicher“ (Einstellungen › Regeln, Standard: aus) deckt jetzt auch die Fälle ab, in denen das Auto sonst aus dem Speicher geladen hätte. So kann die Entladesperre in evcc dauerhaft aus bleiben: Heizungen und Whirlpool zählen zum Haus.
+
+- **Preisgrenze und Ladeplan:** Lädt evcc das Auto auf „Smart“ oder „PV“ mit voller Leistung, weil der Preis unter der Grenze liegt oder ein Ladeplan läuft, gilt die Regel wie bei „Schnell“.
+- **Sofort statt erst nach bis zu einer Minute:** Joe schaut, sobald sich an der Wallbox etwas ändert. Meldet sie schon „lädt“, zeigt aber noch keine Leistung, gibt der Speicher so lange nichts.
+- **Nachts:** Steuert Joe einen Nachtplan und das Auto lädt voll, entlädt kein Speicher. In Nächten, in denen Joe nichts steuert, gilt die Regel wie am Tag.
+- Nicht geprüft an echter Anlage: alles davon, besonders ob beide Speicher die feste Leistung sauber annehmen und wie viel in den ersten Sekunden noch ins Auto geht.
+
 ## 0.9.65
 
 Joe sperrt sich nachts nicht mehr selbst aus

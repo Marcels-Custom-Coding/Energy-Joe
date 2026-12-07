@@ -1753,15 +1753,15 @@ var Ue = {
 	"tip.r_day_surplus.text": "Normalerweise schlucken die Speicher morgens die ganze Sonne und sind mittags voll – erst dann sieht evcc Überschuss. Ist der Schalter an, bremse ich das Laden der Speicher: Sie laden nur so schnell, dass sie trotzdem voll sind, bevor die Sonne am Abend nicht mehr fürs Haus reicht. Den Rest sieht evcc am Netzzähler, und ein Ladepunkt im PV-Modus (z. B. die Fußbodenheizung) läuft damit den ganzen Tag.\nBleibt die Sonne hinter der Vorhersage zurück, lade ich sofort schneller; reicht sie gar nicht mehr, lasse ich ganz los.",
 	"tip.r_day_surplus.hint": "Nur wenn ein evcc-Ladepunkt auf PV oder Min+PV steht und Strom nehmen kann, nur bei Speichern mit einer Ladegrenze in W oder kW und bestandenem Testlauf und nur im Live-Betrieb. Abends ist alles wieder wie vorher.",
 	"rule.car_house_only": "Beim Schnellladen: Haus aus dem Speicher",
-	"rule.car_house_only.hint": "Lädt das Auto über evcc auf „Schnell“, bekommt das Haus seinen Strom aus dem Speicher und nur das Auto aus dem Netz. Dafür schalte ich die Entladesperre in evcc aus und danach wieder ein.",
+	"rule.car_house_only.hint": "Lädt das Auto über evcc mit voller Leistung („Schnell“, Preisgrenze oder Ladeplan), bekommt das Haus seinen Strom aus dem Speicher und nur das Auto aus dem Netz. Eine Entladesperre in evcc schalte ich dafür solange aus.",
 	"tip.r_car_house_only.title": "Was heißt „Beim Schnellladen: Haus aus dem Speicher“?",
 	"tip.r_car_house_only.text": "Stellst du in evcc das Laden auf „Schnell“, sperrt evcc den Hausspeicher („Entladesperre“), damit er nicht ins Auto entlädt. Dann holt sich aber auch das Haus alles aus dem Netz.\nIst der Schalter an, übernehme ich: Ich schalte die Entladesperre in evcc aus und lasse den Speicher, der gerade dran ist, nur so viel abgeben, wie das Haus ohne Wallbox braucht – etwa **800 W statt 11 800 W**. Scheint die Sonne, gibt er nur, was nach der Sonne noch fehlt. Alle paar Sekunden passe ich das an. Die anderen Speicher bleiben gesperrt; ist der eine leer, übernimmt der nächste. Ins Auto gibt der Speicher nichts, das Auto lädt aus dem Netz.\nIst das Schnellladen vorbei, stelle ich die Entladesperre in evcc wieder so ein, wie sie vorher war.",
-	"tip.r_car_house_only.hint": "Nur bei evcc auf „Schnell“, nicht bei „PV“, „Min+PV“, „Smart“ oder „Aus“. Nicht nachts in meinem günstigen Ladefenster – da kommt alles aus dem Netz, wie im Nachtplan. Nur im Live-Betrieb und nur, wenn ich jeden Speicher auf eine feste Entladeleistung stellen kann. Schaltest du die Entladesperre in evcc selbst wieder ein, lasse ich sie bis morgen so.",
+	"tip.r_car_house_only.hint": "Gilt, wenn das Auto auf „Schnell“ lädt, und auch bei „Smart“ oder „PV“, solange evcc wegen der Preisgrenze oder eines Ladeplans voll lädt. Folgt das Auto nur der Sonne, bleibt alles wie sonst. Steuere ich gerade einen Nachtplan, entlädt dabei kein Speicher. Nur im Live-Betrieb und nur, wenn ich jeden Speicher auf eine feste Entladeleistung stellen kann. Schaltest du die Entladesperre in evcc selbst wieder ein, lasse ich sie bis morgen so.",
 	"rule.car_house_only.battery": "dem Speicher",
 	"rule.car_house_only.state.on": "Gerade: Das Auto an {loadpoint} lädt schnell – das Haus bekommt {w} W aus {names}, das Auto lädt aus dem Netz.",
 	"rule.car_house_only.state.wait": "Gerade: Das Auto an {loadpoint} lädt schnell. Ich habe die Entladesperre in evcc ausgeschaltet und warte, bis evcc den Speicher freigibt.",
-	"rule.car_house_only.state.idle": "Gerade lädt kein Auto auf „Schnell“ – alles wie sonst.",
-	"rule.car_house_only.state.night": "Nachts in meinem günstigen Ladefenster gilt der Nachtplan: Haus und Auto laden aus dem Netz.",
+	"rule.car_house_only.state.idle": "Gerade lädt kein Auto mit voller Leistung – alles wie sonst.",
+	"rule.car_house_only.state.night": "Jetzt gilt mein Nachtplan. Lädt das Auto dabei voll, entlädt kein Speicher.",
 	"rule.car_house_only.state.dry": "Ich schalte erst im Live-Betrieb – bis dahin lasse ich die Entladesperre in evcc, wie sie ist.",
 	"rule.car_house_only.state.no_evcc": "Ich finde in evcc keinen Ladepunkt mit Auto. Das geht nur mit der evcc-Integration in Home Assistant.",
 	"rule.car_house_only.state.no_lock": "Ich finde in evcc den Schalter „Entladesperre“ nicht – ohne ihn schalte ich nichts ein.",
@@ -3603,6 +3603,7 @@ var Ue = {
 	"log.team_evcc": "evcc hält den Speicher, solange das Auto lädt – die anderen warten auch, keiner entlädt ins Auto",
 	"log.team_evcc_end": "evcc hält den Speicher nicht mehr – wieder nacheinander wie sonst",
 	"log.house": "Schnellladen an {loadpoint}: Ich schalte die Entladesperre in evcc aus – das Haus kommt aus dem Speicher, das Auto aus dem Netz",
+	"log.car_hold": "Das Auto an {loadpoint} lädt voll: Solange entlädt nachts kein Speicher",
 	"log.house_end": "Haus aus dem Speicher beendet – die Entladesperre in evcc ist wieder wie vorher",
 	"log.house_end.idle": "Schnellladen vorbei – die Entladesperre in evcc ist wieder wie vorher",
 	"log.house_end.night": "Mein Nachtplan beginnt – die Entladesperre in evcc ist wieder wie vorher",
@@ -5767,15 +5768,15 @@ var Ue = {
 	"tip.r_day_surplus.text": "Normally the batteries swallow all the morning sun and are full by noon – only then does evcc see a surplus. With the switch on, I slow down charging: they charge just fast enough to still be full before the sun no longer covers the house in the evening. evcc sees the rest at the grid meter, and a loadpoint in PV mode (e.g. underfloor heating) can then run all day.\nIf the sun falls short of the forecast, I charge faster right away; if it no longer suffices at all, I let go completely.",
 	"tip.r_day_surplus.hint": "Only while an evcc loadpoint is set to PV or Min+PV and can take power, only for batteries with a charge limit in W or kW and a passed test run, and only in live mode. In the evening everything is back as before.",
 	"rule.car_house_only": "Fast charging: the house from the battery",
-	"rule.car_house_only.hint": "While the car charges “Fast” in evcc, the house gets its power from the battery and only the car from the grid. For that I switch evcc's discharge lock off and back on afterwards.",
+	"rule.car_house_only.hint": "While the car charges at full power in evcc (“Fast”, price limit or charging plan), the house gets its power from the battery and only the car from the grid. A discharge lock in evcc I switch off meanwhile.",
 	"tip.r_car_house_only.title": "What does “Fast charging: the house from the battery” mean?",
 	"tip.r_car_house_only.text": "When you set charging to “Fast” in evcc, evcc locks the home battery (its “discharge lock”) so that it does not discharge into the car. But then the house takes everything from the grid, too.\nWith this switch on, I take over: I switch evcc's discharge lock off and let the battery whose turn it is give only what the house needs without the wallbox – about **800 W instead of 11,800 W**. When the sun shines, it gives only what is missing after the sun. I adjust that every few seconds. The other batteries stay blocked; once one is empty, the next one takes over. The battery gives nothing to the car, the car charges from the grid.\nOnce fast charging is over, I set evcc's discharge lock back the way it was.",
-	"tip.r_car_house_only.hint": "Only with evcc on “Fast”, not on “PV”, “Min+PV”, “Smart” or “Off”. Not at night in my cheap charging window – then everything comes from the grid, as in the night plan. Only in live mode and only when I can set every battery to a fixed discharge power. If you switch evcc's discharge lock back on yourself, I leave it that way until tomorrow.",
+	"tip.r_car_house_only.hint": "Applies while the car charges “Fast”, and on “Smart” or “PV” too while evcc charges at full power for the price limit or a charging plan. While the car only follows the sun, everything stays as usual. While I steer a night plan, no battery discharges meanwhile. Only in live mode and only when I can set every battery to a fixed discharge power. If you switch evcc's discharge lock back on yourself, I leave it that way until tomorrow.",
 	"rule.car_house_only.battery": "the battery",
 	"rule.car_house_only.state.on": "Right now: the car at {loadpoint} charges fast – the house gets {w} W from {names}, the car charges from the grid.",
 	"rule.car_house_only.state.wait": "Right now: the car at {loadpoint} charges fast. I switched evcc's discharge lock off and wait until evcc lets go of the battery.",
-	"rule.car_house_only.state.idle": "No car is charging “Fast” right now – everything as usual.",
-	"rule.car_house_only.state.night": "At night in my cheap charging window the night plan counts: house and car from the grid.",
+	"rule.car_house_only.state.idle": "No car is charging at full power right now – everything as usual.",
+	"rule.car_house_only.state.night": "My night plan counts now. While the car charges at full power, no battery discharges.",
 	"rule.car_house_only.state.dry": "I switch only in live mode – until then I leave evcc's discharge lock as it is.",
 	"rule.car_house_only.state.no_evcc": "I find no loadpoint with a car in evcc. This works only with the evcc integration in Home Assistant.",
 	"rule.car_house_only.state.no_lock": "I cannot find evcc's “discharge lock” switch – without it I switch nothing on.",
@@ -7617,6 +7618,7 @@ var Ue = {
 	"log.team_evcc": "evcc holds the battery while the car charges – the others wait, too, none discharges into the car",
 	"log.team_evcc_end": "evcc no longer holds the battery – one after the other as usual again",
 	"log.house": "Fast charging at {loadpoint}: I switch evcc's discharge lock off – the house from the battery, the car from the grid",
+	"log.car_hold": "The car at {loadpoint} charges at full power: no battery discharges at night meanwhile",
 	"log.house_end": "House from the battery ended – evcc's discharge lock is back as it was",
 	"log.house_end.idle": "Fast charging over – evcc's discharge lock is back as it was",
 	"log.house_end.night": "My night plan begins – evcc's discharge lock is back as it was",
@@ -8702,14 +8704,14 @@ function nt(e, t, n) {
 }
 //#endregion
 //#region src/define.ts
-var rt = "0.9.65";
+var rt = "0.9.66";
 function M(e, t) {
 	let n = customElements.get(e);
 	if (!n) {
 		t.joeVersion = rt, customElements.define(e, t);
 		return;
 	}
-	n.joeVersion !== "0.9.65" && at();
+	n.joeVersion !== "0.9.66" && at();
 }
 var it = !1;
 function at() {
@@ -11257,12 +11259,12 @@ function Lr(e, t, n, r) {
 			entities: n.failed.map((e) => r ? I(r, String(e)) : String(e)).join(", ")
 		}) : e(n.reason === "start" ? "log.guard_restored.start" : "log.guard_restored", i) : e.optional(`log.${n.kind}`, i) ?? n.kind, typeof n.problem == "string" ? `${c} ${e("log.guard.problem", { code: n.problem })}` : c;
 	}
-	if (n.kind === "house" || n.kind === "house_end") {
+	if (n.kind === "house" || n.kind === "house_end" || n.kind === "car_hold") {
 		let t = {
 			...a,
 			watts: typeof n.power == "number" ? R(e.lang, n.power, 0) : "–"
 		};
-		return n.kind === "house_end" ? e.optional(`log.house_end.${String(n.reason)}`, t) ?? e("log.house_end", t) : e("log.house", t);
+		return n.kind === "house_end" ? e.optional(`log.house_end.${String(n.reason)}`, t) ?? e("log.house_end", t) : e(`log.${n.kind}`, t);
 	}
 	if (n.kind === "automations" || n.kind === "automations_off") {
 		let t = Array.isArray(n.names) ? n.names.map((e) => `„${String(e)}“`).join(", ") : "";
