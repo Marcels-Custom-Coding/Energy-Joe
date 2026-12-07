@@ -184,6 +184,18 @@ class Adapter:
         level below the lowest floor its entity takes."""
         return None
 
+    def original(self, hass: HomeAssistant, entity_id: str, value: Any) -> Any:
+        """What Joe notes to put back later. A negative discharge limit is a
+        forced charge (Fronius), a passing command and never how the battery
+        normally is: wide open goes back instead."""
+        if (
+            entity_id == self.controls.get("discharge_limit")
+            and isinstance(value, int | float)
+            and value < 0
+        ):
+            return _range(hass, entity_id)[1]
+        return value
+
     def release(self, saved: dict[str, Any]) -> list[Write]:
         """Everything this adapter changed back, newest first (undoes order rules too)."""
         mine = set(self.entities())

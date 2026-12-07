@@ -176,9 +176,14 @@ def config() -> dict[str, Any]:
 
 
 async def test_invitations_become_trips_and_are_accepted(
-    hass: HomeAssistant, config: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant,
+    config: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    freezer,
 ) -> None:
     """Each car reads its own mailbox; trips land in Joe's calendar for it."""
+    # The dates below must lie ahead: old trips are dropped.
+    freezer.move_to("2026-10-04T12:00:00+02:00")
     mailboxes: dict[str, list[Fetched]] = {
         "kona@example.org": [
             Fetched(1, "robin@example.org", ["kona@example.org"], [GOOGLE]),
@@ -269,9 +274,14 @@ async def test_the_mailbox_stays_quiet_without_a_password(
 
 
 async def test_a_newly_allowed_sender_is_read_again(
-    hass: HomeAssistant, config: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant,
+    config: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    freezer,
 ) -> None:
     """Allowing a refused sender reads the mailbox again from the start."""
+    # The dates below must lie ahead: old trips are dropped.
+    freezer.move_to("2026-10-04T12:00:00+02:00")
     spam = Fetched(3, "kim@example.net", ["kona@example.org"], [GOOGLE])
     calls: list[Any] = []
 

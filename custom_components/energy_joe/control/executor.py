@@ -1389,7 +1389,9 @@ class JoeExecutor:
                 if original is None:
                     problem = "unavailable"
                     continue
-                saved[write.entity_id] = original
+                saved[write.entity_id] = adapter.original(
+                    self._hass, write.entity_id, original
+                )
             try:
                 await async_apply(self._hass, write, note, self.language())
             except WriteError as err:
@@ -5972,10 +5974,18 @@ class JoeExecutor:
             slow_watch={},
             night_energy={},
         )
-        self._forget_actions()
+        self._forget_stale()
         self._log("start", night=night)
         if self.notifier:
             self.notifier.clear_ask()
+
+    def _forget_stale(self) -> None:
+        """At the start and end of a night: every note of a value Joe holds
+        no original of goes, of batteries and night actions alike. After
+        someone else changed a battery's value, such a note would make the
+        next night look overridden again, and Joe would not charge."""
+        actions = {a["entity_id"] for a in self._config()["actions"]}
+        self._forget_actions(actions | set(self.data["written"]))
 
     def _forget_actions(self, entity_ids: set[str] | None = None) -> None:
         """Night actions Joe holds nothing of (no original to give back): no
@@ -6008,6 +6018,7 @@ class JoeExecutor:
             slow_watch={},
             night_energy={},
         )
+        self._forget_stale()
         # A switch "tonight" is for one night only.
         self.data["tonight"] = {
             key: value for key, value in self.data["tonight"].items() if value != night
