@@ -488,6 +488,11 @@ def _battery_charging(
     return False, None
 
 
+def _car_not_shown(fast: list[dict[str, Any]]) -> bool:
+    """A car said to charge whose meter does not show it yet."""
+    return any((p["power_kw"] or 0.0) < house_rules.CAR_SHOWS_KW for p in fast)
+
+
 class JoeExecutor:
     """Applies tonight's plan to the batteries in the modes "suggest" and "live"."""
 
@@ -571,6 +576,8 @@ class JoeExecutor:
         self._house_shown: dict[str, Any] = {}
         self._house_samples: list[tuple[datetime, float]] = []
         self._house_unsub: CALLBACK_TYPE | None = None
+        self._cars_unsub: CALLBACK_TYPE | None = None
+        self._cars_watched: tuple[str, ...] = ()
         self._house_go = False
         self._house_free = False
         self._house_w: float | None = None
@@ -664,6 +671,10 @@ class JoeExecutor:
             unsub()
         self._unsubs = []
         self._house_watch(False)
+        if self._cars_unsub:
+            self._cars_unsub()
+            self._cars_unsub = None
+        self._cars_watched = ()
         if self._ask_unsub:
             self._ask_unsub()
             self._ask_unsub = None
@@ -785,6 +796,10 @@ class JoeExecutor:
 
     async def _async_check(self, now: datetime) -> None:
         config, plan, mode = self._config(), self._plan(), self._mode()
+        try:
+            self._watch_cars(config)
+        except Exception:
+            _LOGGER.exception("Watching the wallboxes failed")
         try:
             await self._async_watch_automations(config)
         except Exception:
@@ -916,6 +931,7 @@ class JoeExecutor:
             for battery, _, _ in items
         }
         desired = self._desired(plan, items, socs, now)
+        desired = self._car_hold(config, items, desired, socs)
         desired = self._guard_grid(config, desired, socs, now)
         desired, stuck = self._guard_block(items, desired, socs)
         await self._async_watch_progress(items, desired, socs, now)
@@ -3858,8 +3874,8 @@ class JoeExecutor:
         """Whether the house is to come from the battery now (rules.car_house_only,
         see control/house.py), its need and what the panel shows.
 
-        Only while a car of an evcc loadpoint charges in mode "now", outside
-        Joe's cheap window (the night's plan counts), only live; only with
+        Only while a car of an evcc loadpoint charges at full power, where Joe
+        does not steer a night's plan (see _car_hold), only live; only with
         evcc's discharge lock found and every battery that regulates itself
         able to give a fixed power (one that could not would discharge into
         the car), taking turns ("Nacheinander") or one alone. evcc has let go
@@ -3882,10 +3898,7 @@ class JoeExecutor:
         )
         state = self._house_problem(config, points, lock, info)
         if state is None:
-            window = (plan or {}).get("window")
-            if window and _at(window["start"]) <= now < _at(window["end"]):
-                state = "night"
-            elif not fast:
+            if not fast:
                 state = "idle"
             elif mode != "live":
                 state = "dry"
@@ -3902,6 +3915,9 @@ class JoeExecutor:
             return
         assert lock is not None
         need = self._house_need(config, points)
+        if _car_not_shown(fast):
+            need, self._house_samples = None, []
+            store["w"] = None
         if need is not None:
             house_rules.sample(self._house_samples, now, need)
         target = house_rules.target_w(self._house_samples)
@@ -3914,6 +3930,75 @@ class JoeExecutor:
             need_w=None if need is None else round(need),
             w=self._house_w,
         )
+
+    def _watch_cars(self, config: dict[str, Any]) -> None:
+        """With the rule on, Joe looks at once when a car's charging changes,
+        not only at his next round: until then it would feed from the
+        battery."""
+        wanted: tuple[str, ...] = ()
+        if config["rules"].get("car_house_only") and not self._stopped:
+            wanted = tuple(
+                sorted(
+                    entity_id
+                    for p in evcc.loadpoints(evcc.snapshot(self._hass))
+                    if p["kind"] == "car"
+                    for entity_id in p["watch"]
+                )
+            )
+        if wanted == self._cars_watched:
+            return
+        if self._cars_unsub:
+            self._cars_unsub()
+            self._cars_unsub = None
+        self._cars_watched = wanted
+        if wanted:
+            self._cars_unsub = async_track_state_change_event(
+                self._hass, list(wanted), self._on_car
+            )
+
+    @callback
+    def _on_car(self, event: Event) -> None:
+        old, new = event.data.get("old_state"), event.data.get("new_state")
+        if old is None or new is None or old.state != new.state:
+            self._hass.async_create_task(self.async_check(), eager_start=False)
+
+    def _car_hold(
+        self,
+        config: dict[str, Any],
+        items: list[tuple[dict[str, Any], dict[str, Any], Adapter | None]],
+        desired: dict[str, Desired],
+        socs: dict[str, float | None],
+    ) -> dict[str, Desired]:
+        """While a car takes full power in a night Joe steers, no battery that
+        is not charging itself discharges (it would go into the car)."""
+        held: list[str] = self.data.get("car_held") or []
+        fast: list[dict[str, Any]] = []
+        if config["rules"].get("car_house_only"):
+            fast = evcc.fast(evcc.loadpoints(evcc.snapshot(self._hass)))
+        result = dict(desired)
+        now_held: list[str] = []
+        for battery, _, adapter in items:
+            key, soc = battery["id"], socs.get(battery["id"])
+            if adapter is None or soc is None:
+                continue
+            want = result.get(key)
+            if want is not None and want.charge_to is not None:
+                continue
+            if fast:
+                floor = want.floor if want else None
+                result[key] = replace(
+                    want or Desired(),
+                    floor=max(floor or 0, math.floor(soc)),
+                    block=True,
+                )
+                now_held.append(key)
+            elif want is None and key in held:
+                # A night without battery orders: let go of the block again.
+                result[key] = Desired()
+        if now_held and not held:
+            self._log("car_hold", loadpoint=", ".join(p["name"] for p in fast))
+        self.data["car_held"] = now_held
+        return result
 
     def _house_blank(self) -> dict[str, Any]:
         """What the panel shows of it, before a look: the state, what is
@@ -4205,6 +4290,8 @@ class JoeExecutor:
             return (
                 lock is not None and lock.state == "off" and not evcc.battery_held(snap)
             )
+        if _car_not_shown(evcc.fast(points)):
+            return self.data["house"].get("w") != 0
         need = self._house_need(config, points)
         if need is not None:
             house_rules.sample(self._house_samples, now, need)

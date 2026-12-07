@@ -43,6 +43,7 @@ MODE_KEYS = ("batterymode", "battery_mode_value", "battery_mode")
 FREE_MODES = ("normal", "unknown", "unbekannt", "unavailable", "")
 # Parts of the translated "unknown" (evcc_intg wrote "nicht-bekannt" in November
 # 2026): evcc steers nothing then.
+FULL_KEYS = ("smart_cost_active", "plan_active")
 UNKNOWN_WORDS = ("bekannt", "known", "unavail", "nicht verf")
 # evcc's discharge lock ("Hausbatterie: Entladesperre", unique id
 # "evcc_intg.evcc_battery_discharge_control"): on, evcc holds the home battery
@@ -98,6 +99,13 @@ def loadpoints(snap: Snapshot) -> list[dict[str, Any]]:
             ),
             None,
         )
+        # evcc charging at full power outside "Schnell": the price below its
+        # limit, or a charging plan running.
+        full = [
+            e
+            for e in snap.of_device(found["device_id"])
+            if e.domain == "binary_sensor" and any(e.has_key(k) for k in FULL_KEYS)
+        ]
         heating = found["kind"] == "heating"
         plugged = connected is not None and connected.state == "on"
         charging = snap.get(entities.get("charging"))
@@ -117,17 +125,30 @@ def loadpoints(snap: Snapshot) -> list[dict[str, Any]]:
                 # What it charges now (kW; None: not known).
                 "power_kw": None if value is None else to_kw(value, power.unit),
                 "power_entity": power.entity_id if power is not None else None,
+                "full": any(e.state == "on" for e in full),
+                # What tells at once that its charging changed.
+                "watch": [
+                    *(
+                        entities[k]
+                        for k in ("mode", "charging", "connected")
+                        if entities.get(k)
+                    ),
+                    *(e.entity_id for e in full),
+                ],
             }
         )
     return result
 
 
 def fast(points: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The loadpoints with a car that charges fast right now (mode "now")."""
+    """The loadpoints with a car that charges at full power right now: in
+    mode "now", or in another one for the price or a charging plan."""
     return [
         p
         for p in points
-        if p["kind"] == "car" and p["mode"] in FAST_MODES and p["charging"]
+        if p["kind"] == "car"
+        and (p["mode"] in FAST_MODES or p["full"])
+        and p["charging"]
     ]
 
 

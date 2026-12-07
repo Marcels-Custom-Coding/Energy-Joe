@@ -19,7 +19,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from .test_control import make_executor, venus_battery
+from .test_control import make_executor, night_plan, venus_battery
 from .test_surplus import day_plan
 from .test_team import (
     byd_levers,
@@ -342,7 +342,7 @@ async def test_the_next_one_serves_the_house_once_the_first_is_empty(
     assert executor.view["team"]["batteries"]["venus"]["why"] == "active"
 
 
-async def test_nothing_of_it_at_night_in_smart_mode_or_with_the_rule_off(
+async def test_nothing_of_it_in_smart_mode_or_with_the_rule_off(
     hass: HomeAssistant, freezer
 ) -> None:
     freezer.move_to("2026-10-19T14:00:00+02:00")
@@ -362,15 +362,13 @@ async def test_nothing_of_it_at_night_in_smart_mode_or_with_the_rule_off(
     await executor.async_check()
     assert executor.view["house"]["state"] == "off"
     assert hass.states.get(LOCK).state == "on"
-    # Joe's cheap window at night: the night's plan counts.
+    # A night Joe does not steer: the rule holds there too.
     holder["config"] = cfg
     freezer.move_to("2026-10-20T01:00:00+02:00")
     holder["plan"] = day_plan(dt_util.now() - timedelta(hours=2))
     await executor.async_check()
-    assert executor.view["house"]["state"] == "night"
-    assert hass.states.get(LOCK).state == "on"
-    assert all(entity != LOCK for entity, _ in calls)
-    assert "house" not in kinds(executor)
+    assert executor.view["house"]["state"] == "wait"
+    assert hass.states.get(LOCK).state == "off"
     # In the simulation Joe only says what he would do.
     freezer.move_to("2026-10-20T14:00:00+02:00")
     holder["plan"] = day_plan(dt_util.now())
@@ -378,6 +376,7 @@ async def test_nothing_of_it_at_night_in_smart_mode_or_with_the_rule_off(
     await executor.async_check()
     assert executor.view["house"]["state"] == "dry"
     assert hass.states.get(LOCK).state == "on"
+    await executor.async_stop()
 
 
 async def test_the_night_begins_and_everything_goes_back(
@@ -557,3 +556,80 @@ async def test_while_evcc_holds_the_battery_nobody_feeds_the_car(
     assert kinds(executor).count("team_evcc_end") == 1
     assert kinds(executor).count("team_evcc") == 1
     assert "team_reset" not in kinds(executor)
+
+
+async def test_charging_for_the_price_counts_as_full_power(
+    hass: HomeAssistant, freezer
+) -> None:
+    """ "Smart" with the price below the limit: evcc charges at full power, so
+    the battery gives the house only. Without it, the car follows the sun."""
+    freezer.move_to("2026-10-19T14:00:00+02:00")
+    install_team(hass, byd_soc=60, venus_soc=60)
+    install_fast(hass)
+    hass.states.async_set(MODE, "smart", {"options": ["off", "smart", "now"]})
+    points = evcc.loadpoints(evcc.snapshot(hass))
+    assert evcc.fast(points) == []
+    assert [p["name"] for p in evcc.fast([{**points[0], "full": True}])] == ["Garage"]
+
+
+async def test_a_car_that_shows_no_power_yet_gets_nothing(
+    hass: HomeAssistant, freezer
+) -> None:
+    """The wallbox says "charging" before its meter does: the import is the
+    car's, not the house's."""
+    freezer.move_to("2026-10-19T14:00:00+02:00")
+    install_team(hass, byd_soc=60, venus_soc=60)
+    install_byd_rate(hass)
+    install_fast(hass)
+    hass.states.async_set(POWER, "0.0", {"unit_of_measurement": "kW"})
+    flows(hass, grid=11800)
+    config = team_config(modbus_byd(), team_venus(), car_house_only=True)
+    executor, _ = await make_executor(hass, config, day_plan(dt_util.now()))
+    await executor.async_check()
+    evcc_lets_go(hass)
+    await executor.async_check()
+    assert executor.view["house"]["w"] == 0
+    assert byd_levers(hass)[2:] == ("0.0", "on")
+    await executor.async_stop()
+
+
+async def test_joe_looks_at_once_when_the_car_changes(
+    hass: HomeAssistant, freezer
+) -> None:
+    freezer.move_to("2026-10-19T14:00:00+02:00")
+    install_team(hass, byd_soc=60, venus_soc=60)
+    install_byd_rate(hass)
+    install_fast(hass)
+    hass.states.async_set(MODE, "smart", {"options": ["off", "smart", "now"]})
+    flows(hass, grid=11800)
+    config = team_config(modbus_byd(), team_venus(), car_house_only=True)
+    executor, _ = await make_executor(hass, config, day_plan(dt_util.now()))
+    await executor.async_check()
+    assert executor.view["house"]["state"] == "idle"
+    hass.states.async_set(MODE, "now", {"options": ["off", "smart", "now"]})
+    await hass.async_block_till_done()
+    assert executor.view["house"]["state"] in ("wait", "on")
+    await executor.async_stop()
+
+
+async def test_no_battery_discharges_into_the_car_in_a_steered_night(
+    hass: HomeAssistant, freezer
+) -> None:
+    freezer.move_to("2026-10-19T01:00:00+02:00")
+    install_team(hass, byd_soc=90, venus_soc=90)
+    install_byd_rate(hass)
+    install_fast(hass)
+    config = team_config(modbus_byd(), team_venus(), car_house_only=True)
+    plan = night_plan(dt_util.now(), target=40)
+    executor, _ = await make_executor(hass, config, plan)
+    await executor.async_check()
+    assert byd_levers(hass)[2:] == ("0.0", "on")
+    assert executor.data["car_held"]
+    assert "car_hold" in kinds(executor)
+    # The car is done: the night's plan as before (down to its target).
+    hass.states.async_set(CHARGING, "off")
+    await hass.async_block_till_done()
+    await executor.async_check()
+    assert executor.data["car_held"] == []
+    assert byd_levers(hass)[2:] == ("100.0", "off")
+    await executor.async_stop()

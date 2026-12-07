@@ -1,15 +1,16 @@
 """Charging the car fast: the house from the battery, the car from the grid.
 
-While a car charges fast (evcc's mode "now"), evcc locks the home battery
+While a car charges at full power (evcc's mode "now", or another mode for
+the price below its limit or a charging plan), evcc locks the home battery
 against discharging ("Entladesperre"), so that the battery does not go into
 the car. Then the house draws everything from the grid, too. With the rule
 (rules.car_house_only) Joe takes over by day: he switches evcc's lock off
 (and back as it was afterwards) and lets the battery whose turn it is
 (control/team.py; the only one, where one regulates alone) give a fixed
 power – what the house needs without the wallbox, on top of the sun. The
-others stay blocked, the car takes the rest from the grid. Not in evcc's
-other modes, not in Joe's cheap window at night (the night's plan counts:
-everything from the grid then).
+others stay blocked, the car takes the rest from the grid. Not while a car
+follows the sun. While Joe steers a night's plan, the plan counts: no
+battery discharges as long as the car takes full power.
 
 The house's need without the wallbox, from the grid meter, the batteries and
 the loadpoints: what comes from the grid plus what the batteries give, less
@@ -44,6 +45,9 @@ FAST_MODES = ("now",)
 EVERY = timedelta(seconds=5)
 SPAN = timedelta(seconds=30)
 STEP_W = 50.0
+# A car said to charge that draws less than this (kW) has not shown its power
+# yet: nothing is given until it has, or the battery would feed the car.
+CAR_SHOWS_KW = 0.5
 CHANGE_W = 100.0
 
 
